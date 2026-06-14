@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Site bloqueado · BetBlock</title>
+    <script src="../lib/theme-init.js"></script>
+    <link rel="stylesheet" href="blocked.css" />
+  </head>
+  <body>
+    <main class="card">
+      <div class="shield" aria-hidden="true">🛡️</div>
+      <h1 class="title">Site bloqueado</h1>
+      <p class="host" id="host">—</p>
+      <p class="reason" id="reason"></p>
+
+      <p class="support">
+        Você escolheu evitar sites de apostas — o BetBlock está te ajudando a manter isso.
+      </p>
+
+      <p class="streak" id="streak" hidden></p>
+
+      <div class="actions">
+        <button type="button" class="btn btn--accent" id="backBtn">← Voltar com segurança</button>
+        <button type="button" class="btn" id="panelBtn">Gerenciar bloqueios</button>
+      </div>
+
+      <div class="title-actions" id="titleActions" hidden>
+        <p class="title-actions__q">É realmente um site de apostas?</p>
+        <div class="title-actions__row">
+          <button type="button" class="btn btn--accent" id="addSiteBtn">Sim — bloquear este site</button>
+          <button type="button" class="btn" id="unblockBtn">Não — liberar acesso</button>
+        </div>
+      </div>
+      <p class="title-ok" id="titleOk" hidden></p>
+
+      <details class="bypass" id="bypass">
+        <summary class="bypass__summary">Preciso acessar mesmo assim</summary>
+        <div class="bypass__body">
+          <p class="bypass__warn">
+            Pausa a proteção para este site por <strong id="byMin">10</strong> minutos.
+            Para evitar cliques por impulso, digite a frase abaixo (não vale colar):
+          </p>
+          <p class="bypass__phrase" id="phrase"></p>
+          <textarea
+            id="challenge"
+            class="bypass__input"
+            rows="2"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="Digite a frase de confirmação"
+          ></textarea>
+          <button type="button" class="btn btn--danger" id="bypassBtn" disabled>
+            Liberar por <span id="byMin2">10</span> min
+          </button>
+        </div>
+      </details>
+
+      <p class="help">
+        Se as apostas estão te prejudicando, procure ajuda — Jogadores Anônimos
+        (<span class="help__link">jogadoresanonimos.org.br</span>) ou CVV (ligue <strong>188</strong>).
+      </p>
+    </main>
+
+    <div class="modal" id="unlockModal" hidden>
+      <div class="modal__backdrop" id="unlockBackdrop"></div>
+      <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="unlockHeading">
+        <h2 class="modal__title" id="unlockHeading">Liberar acesso</h2>
+        <p class="modal__sub">Confirme digitando o código e escolha como liberar.</p>
+
+        <p class="code"><span id="unlockCode">0000</span></p>
+        <input
+          id="unlockInput"
+          class="modal__input"
+          inputmode="numeric"
+          maxlength="4"
+          autocomplete="off"
+          placeholder="Digite o código"
+          aria-label="Digite o código de 4 dígitos"
+        />
+
+        <fieldset class="opt">
+          <legend class="opt__legend">O que liberar?</legend>
+          <label class="opt__row"><input type="radio" name="scope" value="url" /><span>Só esta página</span></label>
+          <label class="opt__row"><input type="radio" name="scope" value="domain" /><span id="optDomain">O site todo</span></label>
+        </fieldset>
+
+        <fieldset class="opt">
+          <legend class="opt__legend">Por quanto tempo?</legend>
+          <label class="opt__row"><input type="radio" name="dur" value="temp" /><span>Por agora</span></label>
+          <label class="opt__row"><input type="radio" name="dur" value="perma" /><span>Para sempre</span></label>
+        </fieldset>
+
+        <div class="modal__actions">
+          <button type="button" class="btn" id="unlockCancel">Cancelar</button>
+          <button type="button" class="btn btn--danger" id="unlockConfirm" disabled>Liberar acesso</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="blocked.js"></script>
+  </body>
+</html>

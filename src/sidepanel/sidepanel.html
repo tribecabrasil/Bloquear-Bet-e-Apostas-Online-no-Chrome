@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BetBlock</title>
+    <!-- Classic script in <head> before CSS: sets theme pre-paint (no flash). -->
+    <script src="../lib/theme-init.js"></script>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <img class="brand__logo" src="../../icons/icon-48.png" alt="" width="24" height="24" />
+        <h1 class="brand__name">BetBlock</h1>
+      </div>
+      <div class="theme" role="group" aria-label="Tema">
+        <button type="button" class="theme__btn" data-theme-choice="system" title="Sistema" aria-label="Tema do sistema">🖥️</button>
+        <button type="button" class="theme__btn" data-theme-choice="light" title="Claro" aria-label="Tema claro">☀️</button>
+        <button type="button" class="theme__btn" data-theme-choice="dark" title="Escuro" aria-label="Tema escuro">🌙</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card card--master">
+        <div class="master">
+          <div>
+            <p class="master__title" id="masterTitle">Proteção ativa</p>
+            <p class="master__sub" id="masterSub">Bloqueando sites de apostas</p>
+          </div>
+          <label class="switch" title="Ativar/desativar proteção">
+            <input type="checkbox" id="masterSwitch" aria-labelledby="masterTitle" />
+            <span class="switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Estatísticas de bloqueio">
+        <button type="button" class="card stat" id="statTotalBtn" data-scope="total" aria-expanded="false" aria-controls="history">
+          <span class="stat__num" id="statTotal">0</span>
+          <span class="stat__label">bloqueios no total</span>
+          <span class="stat__hint">ver histórico ↓</span>
+        </button>
+        <button type="button" class="card stat" id="statTodayBtn" data-scope="today" aria-expanded="false" aria-controls="history">
+          <span class="stat__num" id="statToday">0</span>
+          <span class="stat__label">hoje</span>
+          <span class="stat__hint">ver histórico ↓</span>
+        </button>
+      </section>
+
+      <section class="card history" id="history" hidden aria-label="Histórico de bloqueios">
+        <div class="history__head">
+          <h2 class="history__title" id="historyTitle">Histórico de bloqueios</h2>
+          <button type="button" class="history__clear" id="historyClear">Limpar</button>
+        </div>
+        <ul class="history__list" id="historyList"></ul>
+      </section>
+
+      <section class="card">
+        <form id="addForm" class="add" autocomplete="off">
+          <input
+            id="addInput"
+            class="add__input"
+            type="text"
+            inputmode="url"
+            placeholder="casino.com, .bet ou palavra-chave"
+            aria-label="Adicionar site, TLD ou palavra-chave para bloquear"
+          />
+          <button type="submit" class="btn btn--accent" aria-label="Adicionar à lista de bloqueio">Adicionar</button>
+        </form>
+        <p class="add__hint">
+          Ex.: <code>casino.com</code> (e subdomínios) · <code>.bet</code> (TLD inteiro) · <code>aposta</code> (palavra no domínio) · <code>casa de apostas</code> (frase no título)
+        </p>
+        <p id="addError" class="add__error" role="alert" hidden></p>
+      </section>
+
+      <div id="lists"></div>
+    </main>
+
+    <footer class="app-footer">
+      <p>🔒 Tudo é processado localmente no seu navegador. Nenhum site visitado é enviado para servidores.</p>
+    </footer>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

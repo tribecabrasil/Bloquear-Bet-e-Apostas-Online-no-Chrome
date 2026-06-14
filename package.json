@@ -1,0 +1,11 @@
+{
+  "name": "betblock",
+  "version": "1.0.0",
+  "description": "Extensão Chrome (MV3) que bloqueia sites de apostas (.bet, .bet.br e domínios à escolha).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "python3 tools/make_icons.py",
+    "test": "node tools/test_patterns.js"
+  }
+}

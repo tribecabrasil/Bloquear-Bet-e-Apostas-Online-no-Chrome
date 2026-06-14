@@ -1,0 +1,38 @@
+# ---------------- OS / Editor ---------------------
+.DS_Store
+.idea/
+.vscode/
+.claude/
+*.swp
+*.swo
+*~
+Thumbs.db
+
+# Editor/agent config is ignored — but KEEP .cursor/rules/ (it documents the
+# codebase and is meant to travel with the project).
+.cursor/*
+!.cursor/rules/
+
+# ---------------- Secrets / env -------------------
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+*.pfx
+.credentials
+.auth_secret
+
+# ---------------- Build / deps --------------------
+node_modules/
+dist/
+build/
+*.log
+
+# ---------------- Packaging -----------------------
+*.crx
+*.zip
+
+# ---------------- Misc ----------------------------
+*.tsbuildinfo

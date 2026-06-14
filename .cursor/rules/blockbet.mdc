@@ -1,0 +1,192 @@
+---
+description: Contexto, arquitetura, contratos e armadilhas do MV3 do projeto BetBlock (extensão Chrome anti-apostas). Leia antes de editar qualquer arquivo.
+alwaysApply: true
+---
+
+# BetBlock — regras do projeto para agentes
+
+Extensão **Google Chrome / Manifest V3** que bloqueia sites de apostas via
+`declarativeNetRequest` (DNR), com barra lateral de configuração e tela de "site
+bloqueado". **JavaScript puro (ES modules), HTML, CSS. SEM build, SEM
+dependências, SEM framework** — é carregada direto (`chrome://extensions` → load
+unpacked). `package.json` existe só para tooling de teste; o Chrome o ignora.
+
+Leia também: `README.md` (visão geral/uso) e `BACKLOG.md` (status, pendências,
+decisões). Este arquivo é a fonte de verdade técnica para **editar com segurança**.
+
+## Idioma e estilo (OBRIGATÓRIO)
+- **UI / textos visíveis ao usuário: pt-BR.** **Código, nomes e comentários:
+  inglês.**
+- ~150 LOC por arquivo (refatorar se passar). Modular.
+- Tudo é ES module. O service worker é `"type": "module"` no manifest →
+  **`import` estático funciona; `import()` dinâmico NÃO** (restrição do SW MV3).
+  Páginas (`sidepanel`/`blocked`) usam `<script type="module">`.
+- Sem `innerHTML`/`insertAdjacentHTML`/`eval`/`new Function` (CSP + XSS). Sempre
+  `textContent` e `document.createElement`.
+- Sem `<script>` inline e sem handlers inline (`onclick=...`) no HTML — a **CSP
+  padrão do MV3 bloqueia**. Use arquivos externos + `addEventListener`.
+
+## Arquitetura (fluxo)
+```
+navegação → DNR (local) → main_frame: redirect → src/blocked/blocked.html#u=<URL>
+                        → subrecursos: block (anúncios/iframes)
+título da página → content script (title-guard) → casou? redirect → blocked.html#v=title&t=<frase>&u=<URL>
+```
+- `src/background.js` (SW): semeia settings no `onInstalled`, mantém as regras
+  DNR em sincronia com `storage` (`storage.onChanged`), configura badge +
+  `setPanelBehavior({openPanelOnActionClick:true})`, trata mensagens (bypass,
+  recordBlock) e expira o bypass via `chrome.alarms`.
+- `src/lib/` = módulos compartilhados (puros ou de storage). `rules.js` usa
+  `chrome.declarativeNetRequest`/`chrome.alarms` → **só roda no SW**.
+- `src/sidepanel/` = UI de config (lê/escreve `settings`). `src/blocked/` = tela
+  de bloqueio (lê `settings`, manda mensagens ao SW).
+- **`settings` é a única fonte de verdade.** A UI escreve em `storage`; o SW
+  observa e reconstrói as regras. NÃO construa regras direto na UI.
+
+## CONTRATOS — não quebrar sem atualizar os dois lados
+
+### Storage (`chrome.storage.local`, ver `src/lib/storage.js` + `defaults.js`)
+```js
+settings = {
+  enabled: boolean,
+  theme: "system" | "light" | "dark",
+  bypassMinutes: number,
+  entries: Array<{
+    id: string,            // estável p/ seeds; crypto.randomUUID() p/ usuário
+    type: "tld" | "domain" | "keyword" | "title",  // "title" = frase no <title>
+    value: string,         // sem esquema/path, minúsculo (frase p/ "title")
+    enabled: boolean,
+    builtin: boolean,      // semeado por nós (só display)
+    group: "tld" | "recommended" | "keyword" | "user" | "title",
+  }>,
+  titleAllow: Array<{ scope: "url"|"domain", value: string, until: number|null }>, // exceções do title-guard
+  migratedTitle: boolean,  // flag de migração one-time (não re-semear)
+}
+stats = { total: number, today: number, day: "YYYY-MM-DD" }
+blocklog = Array<{ host: string, time: number }>  // mais recente 1º, máx. 100
+```
+- `getSettings` faz merge raso com `DEFAULT_SETTINGS`. `setSettings(patch)` faz
+  merge raso e grava. Para mexer em `entries`, passe o **array inteiro**.
+- **Não re-semear** em updates (apagaria remoções do usuário). Seed só quando não
+  existe `settings`.
+
+### Mensagens (`src/lib/messages.js`)
+- `MSG.BYPASS` (`"bypass"`): blocked.js → SW `{type, url}`. SW usa `sender.tab.id`,
+  cria regra de sessão + alarme e `chrome.tabs.update(tabId,{url})`. **Sempre
+  responda** (`{ok}`), nunca deixe o canal pendurado; envolva `tabs.update` em
+  try/catch. Handler retorna `true` (resposta assíncrona).
+- `MSG.RECORD_BLOCK` (`"recordBlock"`): blocked.js → SW `{type, url}` →
+  `bumpBlocked(url)` (incrementa `stats` + grava o host em `blocklog`, responde
+  `{ok, stats}`). blocked.js só envia em navegação real
+  (`performance.getEntriesByType("navigation")[0]?.type === "navigate"`) p/ não
+  inflar em F5/voltar; usa o `stats` da resposta na mensagem motivacional. O
+  histórico (`getLog`/`clearLog`) é lido/limpo direto pela sidebar via storage.
+
+### Regras DNR (`src/lib/rules.js` + `patterns.js`) — invariantes
+- **2 regras por entry habilitado**: `redirect` em `resourceTypes:["main_frame"]`
+  + `block` nos subrecursos. Os `resourceTypes` são **disjuntos** (senão o block
+  vence o redirect na resolução de prioridade com prioridade igual:
+  `allow > block > redirect`).
+- **Matching por tipo** (`conditionFor` em `rules.js`): `domain` usa
+  `condition.requestDomains:[value]` — o matcher **nativo** do DNR (sem RE2, casa
+  o domínio E todos os subdomínios; ex.: `bet.br` pega `bet365.bet.br`). `tld` e
+  `keyword`, que `requestDomains` não expressa, usam `regexFilter` (de
+  `regexForEntry`). **Não volte a casar domínio com regexFilter** — era assim e o
+  subdomínio passava batido no runtime (RE2 escrito à mão é frágil; `requestDomains` não).
+- **Captura da URL p/ o redirect**: `regexSubstitution` exige um grupo de captura.
+  Em `tld`/`keyword` o próprio `regexForEntry` (`^(corpo)$`) provê o grupo 1. Em
+  `domain` o match é por `requestDomains`, então a regra de redirect adiciona um
+  `regexFilter` pega-tudo `^(https?://.*)$` SÓ para expor a URL inteira como grupo
+  1. No código JS a substituição é a string `"#u=\\1"` (barra-invertida + 1; NÃO duas barras).
+- `regexForEntry` ainda é a fonte do match **client-side** (`matchesEntry` em
+  `blocked.js`, para explicar o motivo do bloqueio) — mantenha-o coerente.
+- Bypass: `addBypass` cria regra de **sessão** (`updateSessionRules`, some ao
+  reiniciar) `action:"allowAllRequests"`, `resourceTypes:["main_frame","sub_frame"]`
+  (allowAllRequests SÓ aceita esses dois), **prioridade > block/redirect**, e um
+  `chrome.alarms` `bypass:<id>` que chama `clearBypass`.
+- IDs de regra dinâmica são sequenciais e únicos; `syncRules` remove todas e
+  recria a partir de `settings.entries`. Em falha, `updateDynamicRules` é
+  **atômico** (uma regra inválida derruba TODAS) → `syncRules` loga o erro.
+- `RULES_VERSION` (em `rules.js`) aparece no log de sync — suba quando a FORMA das
+  regras mudar, p/ identificar ruleset obsoleto ao depurar.
+- Os regex (`tld`/`keyword`) são ancorados ao **host** p/ evitar falsos-positivos
+  (`casino.bet.evil.com`, `betterhelp.com`, `.bet` no path são rejeitados — há
+  testes em `tools/test_patterns.js`).
+
+### Bloqueio por título (`src/content/title-guard.js` — content script)
+- **Por que content script**: o DNR NÃO enxerga o `<title>` (só existe após o HTML
+  ser parseado). O content script roda em todo top frame (`run_at:document_start`),
+  lê `document.title` + `og:title`, normaliza (lowercase + sem acento) e, se casar
+  uma entry `type:"title"` habilitada, faz `location.replace(blocked.html#v=title&t=<frase>&u=<URL>)`.
+- **Limitação inerente**: roda APÓS o site começar a carregar (≠ DNR, que barra na
+  rede). Esconde o `<html>` (`visibility:hidden`) até saber o título, com timeout de
+  segurança de 1,5s (nunca deixa página legítima travada escondida). É uma rede de
+  captura — confirmar via "Bloquear este site" promove a `domain` (barra pré-load).
+- **Self-contained**: content scripts do manifest NÃO são ES modules → SEM import.
+  Duplica `norm`/match e lê `chrome.storage.local` direto (chave `"settings"`).
+- **Exceções (`titleAllow`)**: a tela de bloqueio (`via=title`) oferece "Liberar
+  acesso" → modal com código aleatório de 4 dígitos + radios escopo
+  (`url`=origin+pathname | `domain`=host sem www, casa subdomínios) e duração
+  (`temp`=2h via `until` | `perma`=`until:null`). Grava em `settings.titleAllow`; o
+  content script pula o bloqueio quando casa uma exceção não-expirada.
+- `buildRules` **ignora** `type:"title"` (não vira regra DNR). `parseInput` trata
+  entrada **com espaço** como `title` (frase). Contagem/log do bloqueio por título
+  acontece normal (blocked.html dispara `RECORD_BLOCK` na navegação).
+
+## Armadilhas do MV3 (já tratadas — não regredir)
+- **`web_accessible_resources` é obrigatório** para o redirect apontar a
+  `blocked.html` (com `matches:["<all_urls>"]`). Sem isso o redirect **falha
+  silenciosamente**.
+- **`requestDomains` > `regexFilter` para domínio**: é nativo, sem RE2, casa
+  subdomínios e não sofre de regras obsoletas que casam só o domínio exato.
+- **`regexSubstitution`**: `\0` = match inteiro, `\1..\9` = grupos. Usamos o grupo
+  1 (mais seguro).
+- **Prioridade DENTRO da extensão** (mesma priority): `allow/allowAllRequests >
+  block > redirect`. (Entre extensões diferentes a ordem é outra — irrelevante aqui.)
+- **Dynamic rules PERSISTEM** entre reloads/updates. Editar o código no disco NÃO
+  troca as regras já gravadas — só um novo `syncRules` (reload da extensão →
+  `onInstalled`, ou mudança em `settings` → `onChanged`). Se editou regra/regex,
+  **recarregue a extensão** em `chrome://extensions`.
+- **`host_permissions:["<all_urls>"]` é OBRIGATÓRIO.** A ação `redirect` do DNR
+  (usada no `main_frame`) **só dispara com host permission** — sem ela o Chrome
+  NÃO redireciona, o site **abre**, `stats` fica 0 e `testMatchOutcome` do
+  main_frame volta `[]`. (`block`/`allow`/`allowAllRequests` funcionam sem.)
+  Privacidade se mantém: o DNR aplica tudo **localmente**, nada é enviado.
+- **Demais permissões mínimas**: `declarativeNetRequest, storage, sidePanel,
+  alarms`. NÃO adicione `tabs`/`declarativeNetRequestFeedback` — `tabs.update`/
+  `getCurrent`, `windows.getCurrent` e o badge (`displayActionCountAsBadgeText`)
+  funcionam sem elas.
+- **`content_scripts`** (`http/https` `<all_urls>`, `document_start`): só o
+  title-guard. NÃO é ES module (manifest) → self-contained. Roda em todo site →
+  mantenha-o barato e tolerante a falha (sempre revela a página no pior caso).
+- **`sidePanel.open()`** exige gesto do usuário + `tabId`/`windowId` e roda
+  **síncrono** dentro do handler (sem `await` antes). Rejeição é assíncrona →
+  trate com `.catch()`, não com `try/catch`. `windowId` é pré-cacheado.
+- **`chrome.alarms`** tem mínimo de 0,5 min (30s) em produção.
+- **Tema anti-flash**: `theme-init.js` é um script **clássico** (não-módulo) no
+  `<head>` antes do CSS, lendo `localStorage["blockbet.theme"]`. `theme.js`
+  (`applyTheme`) espelha `settings.theme` no localStorage. Não troque por inline.
+
+## Tarefas comuns
+- **Adicionar operador/domínio padrão** → `recommendedDomains` em
+  `src/lib/defaults.js` (não re-semeia em quem já instalou; só novos installs).
+- **Mudar UI da barra lateral** → `src/sidepanel/*`. IDs do HTML devem casar com
+  os `$("#...")` do JS. A lista re-renderiza em `onChanged`; o foco do teclado é
+  preservado em `renderLists` (mantenha isso).
+- **Mudar tela de bloqueio** → `src/blocked/*`. A URL vem de `location.hash`
+  (`#u=<url cru>`), exibida via `textContent`.
+- **Mexer em regras/regex** → `src/lib/patterns.js` + `rules.js` e **rode
+  `node tools/test_patterns.js`** (adicione casos novos lá). Depois **recarregue
+  a extensão** (regras gravadas não atualizam sozinhas).
+
+## Validação (sempre rodar antes de concluir)
+```bash
+node tools/test_patterns.js                                   # 32+ checks
+for f in $(find src tools -name '*.js'); do node --check "$f"; done
+node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
+```
+Não há como rodar a extensão sem o Chrome; valide o comportamento manualmente
+(roteiro no `BACKLOG.md`).
+
+## Ícones
+`python3 tools/make_icons.py` (Pillow) gera `icons/icon-{16,32,48,128}.png`.
