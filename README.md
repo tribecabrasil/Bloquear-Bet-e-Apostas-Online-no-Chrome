@@ -1,5 +1,15 @@
 # 🛡️ Bloquear Bet e Apostas Online no Chrome
 
+<p align="center">
+  <a href="./LICENSE"><img alt="Licença MIT" src="https://img.shields.io/github/license/tribecabrasil/Bloquear-Bet-e-Apostas-Online-no-Chrome?color=4f5bd5&label=licen%C3%A7a"></a>
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4f5bd5?logo=googlechrome&logoColor=white">
+  <img alt="JavaScript puro" src="https://img.shields.io/badge/JavaScript-puro-f7df1e?logo=javascript&logoColor=black">
+  <img alt="Zero dependências" src="https://img.shields.io/badge/build-zero%20depend%C3%AAncias-success">
+  <img alt="Versão" src="https://img.shields.io/badge/vers%C3%A3o-1.2.1-blue">
+  <a href="#-sobre-o-projeto"><img alt="PRs bem-vindos" src="https://img.shields.io/badge/PRs-bem--vindos-brightgreen"></a>
+  <img alt="Feito com amor" src="https://img.shields.io/badge/feito%20com-%F0%9F%92%99-blueviolet">
+</p>
+
 > **Uma web sem o empurrão constante para apostar.**
 > Extensão **open source** que bloqueia sites de apostas e cassino antes que eles
 > abram — para quem decidiu não acessar esses sites e quer navegar em paz.
