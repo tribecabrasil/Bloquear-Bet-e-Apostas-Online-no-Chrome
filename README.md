@@ -5,6 +5,10 @@
 > abram — para quem decidiu não acessar esses sites e quer navegar em paz.
 > Carinhosamente, **BetBlock**.
 
+<p align="center">
+  <img src="docs/screenshots/01-bloqueio-dominio.png" alt="Tela de “site bloqueado” da BetBlock" width="460" />
+</p>
+
 A propaganda de aposta está em todo lugar: num clique sem querer, num resultado de
 busca, num anúncio que aparece do nada. Para quem está tentando **parar**, **evitar
 uma recaída** ou simplesmente **não quer mais ver isso**, esse bombardeio é o pior
@@ -112,6 +116,10 @@ pessoa — a tirar a tentação do caminho e recuperar a liberdade de navegar. �
 
 ### Configurar (barra lateral)
 
+<p align="center">
+  <img src="docs/screenshots/02-painel.png" alt="Barra lateral: proteção ativa, contadores e campo de adicionar" width="720" />
+</p>
+
 Clique no ícone 🛡️ para abrir o painel. Lá você:
 
 - **Adiciona um bloqueio** no campo de texto + *Adicionar*. O que digitar define o tipo:
@@ -147,6 +155,11 @@ aberturas você já evitou. A partir dela:
     **código de 4 dígitos** para digitar + escolher **o que liberar** (só esta página
     ou o site todo) e **por quanto tempo** (por agora ou para sempre).
 
+<p align="center">
+  <img src="docs/screenshots/06-bloqueio-titulo-acoes.png" alt="Tela de bloqueio por título com opções de bloquear ou liberar" width="380" />
+  <img src="docs/screenshots/07-liberar-acesso.png" alt="Modal “Liberar acesso” com código de 4 dígitos, escopo e duração" width="380" />
+</p>
+
 ---
 
 ## 🎯 O que já vem bloqueado
@@ -164,6 +177,14 @@ reaplicado** depois — suas remoções permanecem.
 > **Por que tudo isso além do `.bet`?** Bloquear só o TLD `.bet` cobre uma fração
 > mínima do mercado real (a maioria dos operadores usa `.com` e, no Brasil, `.bet.br`).
 > A lista recomendada + o bloqueio por título evitam uma falsa sensação de segurança.
+
+<p align="center">
+  <img src="docs/screenshots/03-bloqueios-principais.png" alt="Bloqueios principais: TLD .bet e domínio .bet.br" width="720" />
+  <br /><br />
+  <img src="docs/screenshots/05-bloqueio-por-titulo.png" alt="Bloqueio por título: lista de frases" width="720" />
+  <br /><br />
+  <img src="docs/screenshots/04-palavras-chave.png" alt="Palavras-chave (avançado)" width="720" />
+</p>
 
 ---
 
